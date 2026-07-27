@@ -25,13 +25,12 @@ import {
   Medal,
   TrendingUp,
   FlaskConical,
-  Dna as DnaIcon,
-  Activity,
-  Microscope,
-  Building2,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { SPORTS, COMPETITION_LEVELS, PERFORMANCE_GOALS, getRecommendedPanels, getPosition } from "@/lib/sports"
+import { COMPETITION_LEVELS, PERFORMANCE_GOALS, getSport } from "@/lib/sports"
+import { SportSelector } from "@/components/onboarding/sport-selector"
+import { PositionSelector } from "@/components/onboarding/position-selector"
+import { PanelPreview } from "@/components/onboarding/panel-preview"
 
 const STEPS = [
   { id: "role", title: "Your Role", icon: User },
@@ -285,76 +284,36 @@ export default function OnboardingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {SPORTS.map((sport) => (
-                <button
-                  key={sport.id}
-                  type="button"
-                  onClick={() => setFormData((prev) => ({ ...prev, sport: sport.id, position: "" }))}
-                  className={cn(
-                    "p-4 rounded-xl border transition-all text-left",
-                    formData.sport === sport.id
-                      ? "border-primary bg-primary/10 neon-glow-cyan"
-                      : "border-border bg-card hover:border-primary/50",
-                  )}
-                >
-                  <Trophy
-                    className={cn(
-                      "w-5 h-5 mb-2",
-                      formData.sport === sport.id ? "text-primary" : "text-muted-foreground",
-                    )}
-                  />
-                  <span className="text-sm font-medium text-foreground block">{sport.label}</span>
-                  <span className="text-xs text-muted-foreground capitalize">{sport.category}</span>
-                </button>
-              ))}
-            </div>
+            <SportSelector
+              value={formData.sport}
+              onChange={(sportId) => setFormData((prev) => ({ ...prev, sport: sportId, position: "" }))}
+            />
           </div>
         )
 
-      case "position":
+      case "position": {
+        const selectedSport = getSport(formData.sport)
         return (
           <div className="space-y-6">
             <div className="text-center mb-8">
-              <h2 className="text-2xl font-medium tracking-tight text-foreground mb-2">Position or event</h2>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Position determines the physiological demand profile, and the demand profile determines which panels
-                are worth running.
+              <h2 className="text-2xl font-medium tracking-tight text-foreground mb-2">
+                {selectedSport?.positionNoun ?? "Position or event"}
+              </h2>
+              <p className="text-sm leading-relaxed text-muted-foreground text-pretty">
+                {selectedSport
+                  ? `In ${selectedSport.label.toLowerCase()}, this choice changes the panel more than anything else you tell us.`
+                  : "Your role determines the physiological demand profile, and the demand profile determines which panels are worth running."}
               </p>
             </div>
 
-            <div className="space-y-3">
-              {SPORTS.find((s) => s.id === formData.sport)?.positions.map((position) => (
-                <button
-                  key={position.id}
-                  type="button"
-                  onClick={() => setFormData((prev) => ({ ...prev, position: position.id }))}
-                  className={cn(
-                    "w-full p-4 rounded-xl border transition-all text-left",
-                    formData.position === position.id
-                      ? "border-accent bg-accent/10 neon-glow-magenta"
-                      : "border-border bg-card hover:border-accent/50",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-3 mb-2">
-                    <span className="font-medium text-foreground">{position.label}</span>
-                    {formData.position === position.id && <Check className="w-4 h-4 text-accent flex-shrink-0" />}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {position.demands.map((demand) => (
-                      <span
-                        key={demand}
-                        className="text-xs px-2 py-1 rounded-md bg-secondary/60 text-muted-foreground border border-border"
-                      >
-                        {demand}
-                      </span>
-                    ))}
-                  </div>
-                </button>
-              ))}
-            </div>
+            <PositionSelector
+              sportId={formData.sport}
+              value={formData.position}
+              onChange={(positionId) => setFormData((prev) => ({ ...prev, position: positionId }))}
+            />
           </div>
         )
+      }
 
       case "level":
         return (
@@ -672,111 +631,8 @@ export default function OnboardingPage() {
           </div>
         )
 
-      case "panel": {
-        const panels = getRecommendedPanels(formData.sport, formData.position)
-        const position = getPosition(formData.sport, formData.position)
-        const sportLabel = SPORTS.find((s) => s.id === formData.sport)?.label
-        const typeIcon = {
-          blood: Activity,
-          genetic: DnaIcon,
-          microbiome: Microscope,
-          performance: TrendingUp,
-          hormone: FlaskConical,
-        }
-
-        return (
-          <div className="space-y-6">
-            <div className="text-center mb-8">
-              <h2 className="text-2xl font-bold text-foreground mb-2">Your selected testing panel</h2>
-              <p className="text-muted-foreground">
-                Built for a {position?.label?.toLowerCase()} in {sportLabel?.toLowerCase()}. Not a generic panel.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              <div className="p-3 rounded-xl bg-card border border-border text-center">
-                <p className="text-2xl font-bold text-primary">{panels.length}</p>
-                <p className="text-xs text-muted-foreground">Panels selected</p>
-              </div>
-              <div className="p-3 rounded-xl bg-card border border-border text-center">
-                <p className="text-2xl font-bold text-accent">
-                  {panels.reduce((sum, p) => sum + p.markers.length, 0)}
-                </p>
-                <p className="text-xs text-muted-foreground">Markers tracked</p>
-              </div>
-              <div className="p-3 rounded-xl bg-card border border-border text-center">
-                <p className="text-2xl font-bold text-success">
-                  {new Set(panels.map((p) => p.vendor)).size}
-                </p>
-                <p className="text-xs text-muted-foreground">Existing vendors</p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {panels.map((panel) => {
-                const Icon = typeIcon[panel.type]
-                return (
-                  <div key={panel.id} className="p-4 rounded-xl bg-card border border-border">
-                    <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-4 h-4 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2 mb-1">
-                          <h3 className="font-medium text-foreground text-sm">{panel.name}</h3>
-                          <span
-                            className={cn(
-                              "text-xs px-2 py-0.5 rounded-full border flex-shrink-0",
-                              panel.priority === "core"
-                                ? "bg-primary/10 text-primary border-primary/30"
-                                : "bg-secondary text-muted-foreground border-border",
-                            )}
-                          >
-                            {panel.priority}
-                          </span>
-                        </div>
-                        <p className="text-xs text-muted-foreground mb-2">{panel.rationale}</p>
-                        <div className="flex flex-wrap gap-1.5 mb-2">
-                          {panel.markers.slice(0, 5).map((marker) => (
-                            <span
-                              key={marker}
-                              className="text-xs px-2 py-0.5 rounded bg-secondary/60 text-muted-foreground"
-                            >
-                              {marker}
-                            </span>
-                          ))}
-                          {panel.markers.length > 5 && (
-                            <span className="text-xs px-2 py-0.5 text-muted-foreground">
-                              +{panel.markers.length - 5} more
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <Building2 className="w-3 h-3" />
-                            {panel.vendor}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {panel.cadence}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-
-            <div className="p-4 rounded-xl bg-secondary/40 border border-border">
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                We route you to existing lab and genetic vendors rather than building our own hardware, which is what
-                keeps this affordable. Every recommendation generated from your results is evidence-based and cited.
-              </p>
-            </div>
-          </div>
-        )
-      }
+      case "panel":
+        return <PanelPreview sportId={formData.sport} positionId={formData.position} />
 
       default:
         return null

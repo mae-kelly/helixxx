@@ -1376,8 +1376,8 @@ export const FIELD_SPORTS: Sport[] = [
         id: "kilo",
         label: "Kilo / 500m TT",
         note: "The most extreme single lactate exposure on a bike.",
-        demands: ["Buffering capacity", "Peak power maintenance", "Lactate tolerance"],
-        tags: ["anaerobic", "hydration-cramp"],
+        demands: ["Buffering capacity", "Peak power maintenance", "Lactate tolerance", "Standing start torque"],
+        tags: ["anaerobic", "hydration-cramp", "grip", "spine-extension", "hormonal"],
       },
       {
         id: "pursuit",
